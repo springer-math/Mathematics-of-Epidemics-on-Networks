@@ -602,9 +602,9 @@ def discrete_SIR(G, test_transmission, args,
     
     N=G.order()
     t = [tmin]
-    S = [N-len(initial_infecteds)]
     I = [len(initial_infecteds)]
-    R = [0]
+    R = [0 if initial_recovereds is None else len(initial_recovereds)]
+    S = [N-I[0]-R[0]]
     
     susceptible = defaultdict(lambda: True)  
     #above line is equivalent to u.susceptible=True for all nodes.
@@ -2402,7 +2402,7 @@ def fast_nonMarkov_SIR(G, trans_time_fxn=None,
     if initial_recovereds is not None:
         for node in initial_recovereds:
             status[node] = 'R'
-            rec_time[node] = tmin-1 #default value for these.  Ensures that the recovered nodes appear with a time
+            rec_time[node] = tmin #Ensures that the recovered nodes appear with a time
     pred_inf_time = defaultdict(lambda: float('Inf')) 
         #infection time defaults to \infty  --- this could be set to tmax, 
         #probably with a slight improvement to performance.
@@ -2420,7 +2420,8 @@ def fast_nonMarkov_SIR(G, trans_time_fxn=None,
         initial_infecteds=[initial_infecteds]
     #else it is assumed to be a list of nodes.
         
-    times, S, I, R= ([tmin], [G.order()], [0], [0])  
+    number_recovered = 0 if initial_recovereds is None else len(initial_recovereds)
+    times, S, I, R= ([tmin], [G.order()-number_recovered], [0], [number_recovered])  
     transmissions = []
     
     for u in initial_infecteds:
