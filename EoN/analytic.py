@@ -340,7 +340,7 @@ def get_PGF(Pk):
     maxk = max(Pk.keys())
     ks = np.linspace(0,maxk, maxk+1)
     Pkarray = np.array([Pk.get(k,0) for k in ks])
-    return lambda x: Pkarray.dot(x**ks)
+    return lambda x: np.power.outer(x, ks).dot(Pkarray)
 
 def get_PGFPrime(Pk):
     r'''
@@ -361,7 +361,7 @@ def get_PGFPrime(Pk):
     ks = np.linspace(0,maxk, maxk+1)
     Pkarray = np.array([Pk.get(k,0) for k in ks])
 
-    return lambda x: Pkarray.dot(ks*x**(ks-1))
+    return lambda x: np.power.outer(x, ks[:-1]).dot((ks*Pkarray)[1:])
 
 def get_PGFDPrime(Pk):
     r'''
@@ -381,7 +381,7 @@ def get_PGFDPrime(Pk):
     maxk = max(Pk.keys())
     ks = np.linspace(0,maxk, maxk+1)
     Pkarray = np.array([Pk.get(k,0) for k in ks])
-    return lambda x: Pkarray.dot(ks*(ks-1)*x**(ks-2))
+    return lambda x: np.power.outer(x, ks[:-2]).dot((ks*(ks-1)*Pkarray)[2:])
 
 
 def get_Pnk(G):
@@ -929,9 +929,11 @@ def SIR_individual_based_pure_IC(G, tau, gamma, initial_infecteds,
         X0 = np.array([0 if u in non_susceptibles  else 1
                             for u in nodelist])
     
-    return SIR_individual_based(G, tau, gamma, nodelist, X0, Y0, tmin, 
-                                tmax, tcount, transmission_weight, 
-                                recovery_weight, return_full_data)
+    return SIR_individual_based(G, tau, gamma, Y0=Y0, X0=X0, nodelist=nodelist,
+                                tmin=tmin, tmax=tmax, tcount=tcount, 
+                                transmission_weight=transmission_weight, 
+                                recovery_weight=recovery_weight, 
+                                return_full_data=return_full_data)
 
 ########   PAIR BASED
 
@@ -2931,7 +2933,7 @@ def SIS_heterogeneous_pairwise(Sk0, Ik0, SkSl0, SkIl0, IkIl0, tau, gamma,
         SkIl = X.T[kcount+kcount**2:]
         SkSl.shape = (kcount,kcount,tcount)
         SkIl.shape = (kcount,kcount,tcount)
-        IkIl = NkNl - SkSl - SkIl - SkIl.T
+        IkIl = NkNl[:,:,None] - SkSl - SkIl - SkIl.transpose(1,0,2)
         return times, S, I, Sk, Ik, SkIl, SkSl, IkIl
     else:
         return times, S, I
@@ -4973,8 +4975,8 @@ def Epi_Prob_cts_time(Pk, tau, gamma, umin=0, umax = 10, ucount = 1001,
     **umin** minimal value of \\gamma T used in calculation
     **umax** maximum value of \\gamma T used in calculation
     **ucount** number of points taken for integral.
-             So this integrates from umin to umax using simple Riemann 
-             sum.
+             So this integrates from umin to umax using the trapezoidal 
+             rule.
 
     **number_its**    int    
         number of iterations before assumed converged.
@@ -4994,8 +4996,8 @@ def Epi_Prob_cts_time(Pk, tau, gamma, umin=0, umax = 10, ucount = 1001,
     p = 1- np.exp(-tau*us/gamma)    #initial guess for p(u)
     exp_neg_u = np.exp(-us)        #e^{-u}
     for counter in range(number_its):
-        alpha = 1 - p + p* (psiPrime(alpha)/kave).dot(exp_neg_u)/(ucount-1.)
-    return 1 - psi(alpha).dot(exp_neg_u)/(ucount - 1)
+        alpha = 1 - p + p*integrate.trapezoid(psiPrime(alpha)/kave*exp_neg_u, us)
+    return 1 - integrate.trapezoid(psi(alpha)*exp_neg_u, us)
 
 
 def Epi_Prob_non_Markovian(Pk, Pxidxi, po, number_its = 100):
@@ -5035,7 +5037,7 @@ def Epi_Prob_non_Markovian(Pk, Pxidxi, po, number_its = 100):
         newalpha = {}
         for xi in xis:
             newalpha[xi] = 1 - po(xi)  \
-                            + po(xi)*sum(psiPrime(alpha[xihat])*Pxidxi(xihat) 
+                            + po(xi)*sum(psiPrime(alpha[xihat])*Pxidxi[xihat] 
                                                 for xihat in xis)/kave
         alpha = newalpha
     return 1 - sum(psi(alpha[xi])*Pxidxi[xi] for xi in xis)
