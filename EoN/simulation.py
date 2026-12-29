@@ -344,7 +344,7 @@ class _ListDict_(object):
 
         if self.weighted:
             while True:
-                choice = self.rng.choice(self.items)
+                choice = self.items[self.rng.integers(len(self.items))]
                 if self.rng.random() < self.weight[choice]/self.max_weight:
                     break
             # r = random.random()*self.total_weight
@@ -355,7 +355,7 @@ class _ListDict_(object):
             return choice
 
         else:
-            return self.rng.choice(self.items)
+            return self.items[self.rng.integers(len(self.items))]
         
 
     def random_removal(self):
@@ -421,6 +421,16 @@ def _transform_to_node_history_(infection_times, recovery_times, tmin, SIR = Tru
     epidemics on networks
 '''
 
+
+def _choose_nodes_(G, number, rng):
+    r'''Returns a list of distinct random nodes of G.
+
+    The random numbers are the positions of the nodes.  If the nodes themselves
+    are given to rng.choice, numpy converts them to an array, and nodes such as
+    tuples are not the same afterwards.
+    '''
+    nodes = list(G)
+    return [nodes[index] for index in rng.choice(len(nodes), number, replace = False)]
 
 def _simple_test_transmission_(u, v, p, rng = None):
     r'''
@@ -584,8 +594,7 @@ def discrete_SIR(G, test_transmission, args,
             initial_number = 1
         else:
             initial_number = int(round(G.order()*rho))
-        nodes = list(G)
-        initial_infecteds=rng.choice(nodes, size = initial_number, replace = False).tolist()#random.sample(list(G), initial_number)
+        initial_infecteds = _choose_nodes_(G, initial_number, rng)
     elif G.has_node(initial_infecteds):
         initial_infecteds=[initial_infecteds]
     #else it is assumed to be a list of nodes.
@@ -635,7 +644,7 @@ def discrete_SIR(G, test_transmission, args,
 
         if return_full_data:
             for v in infector.keys():
-                transmissions.append((t[-1], rng.choice(infector[v]), v))
+                transmissions.append((t[-1], infector[v][rng.integers(len(infector[v]))], v))
             next_time = t[-1]+1
             if next_time <= tmax:
                 for u in infecteds:
@@ -851,7 +860,7 @@ def basic_discrete_SIS(G, p, initial_infecteds=None, rho = None,
             initial_number = 1
         else:
             initial_number = int(round(G.order()*rho))
-        initial_infecteds=rng.choice(list(G), initial_number, replace = False).tolist()#random.sample(list(G), initial_number)
+        initial_infecteds = _choose_nodes_(G, initial_number, rng)
     elif G.has_node(initial_infecteds):
         initial_infecteds=[initial_infecteds]
     #else it is assumed to be a list of nodes.
@@ -886,7 +895,7 @@ def basic_discrete_SIS(G, p, initial_infecteds=None, rho = None,
 
         if return_full_data:
             for v in infector.keys():
-                transmissions.append((t[-1], rng.choice(infector[v]), v)) 
+                transmissions.append((t[-1], infector[v][rng.integers(len(infector[v]))], v)) 
             next_time = t[-1]+1
             if next_time<= tmax:
                 for u in infecteds:
@@ -1410,7 +1419,7 @@ def get_infected_nodes(G, tau, gamma, initial_infecteds=None,
     if initial_infecteds is None:
         nodes = list(G)
         while True:
-            node = rng.choice(nodes)
+            node = nodes[rng.integers(len(nodes))]
             if node not in initial_recovereds:
                 break
         initial_infecteds=set([node])
@@ -2414,8 +2423,7 @@ def fast_nonMarkov_SIR(G, trans_time_fxn=None,
             initial_number = 1
         else:
             initial_number = int(round(G.order()*rho))
-        initial_infecteds=rng.choice(list(G), initial_number, replace=False).tolist()
-        #random.sample(list(G), initial_number)
+        initial_infecteds = _choose_nodes_(G, initial_number, rng)
     elif G.has_node(initial_infecteds):
         initial_infecteds=[initial_infecteds]
     #else it is assumed to be a list of nodes.
@@ -2859,7 +2867,7 @@ def fast_SIS(G, tau, gamma, initial_infecteds=None, rho = None, tmin=0, tmax=100
             initial_number = 1
         else:
             initial_number = int(round(G.order()*rho))
-        initial_infecteds=rng.choice(list(G), initial_number, replace = False).tolist() #random.sample(list(G), initial_number)
+        initial_infecteds = _choose_nodes_(G, initial_number, rng)
     elif G.has_node(initial_infecteds):
         initial_infecteds=[initial_infecteds]
 
@@ -3055,7 +3063,7 @@ def fast_nonMarkov_SIS(G, trans_time_fxn=None, rec_time_fxn=None,
             initial_number = 1
         else:
             initial_number = int(round(G.order()*rho))
-        initial_infecteds=rng.choice(list(G), initial_number, replace = False).tolist() #random.sample(list(G), initial_number)
+        initial_infecteds = _choose_nodes_(G, initial_number, rng)
     elif G.has_node(initial_infecteds):
         initial_infecteds=[initial_infecteds]
         
@@ -3268,7 +3276,7 @@ def Gillespie_SIR(G, tau, gamma, initial_infecteds=None,
             initial_number = 1
         else:
             initial_number = int(round(G.order()*rho))
-        initial_infecteds=rng.choice(list(G), initial_number, replace = False).tolist() #random.sample(list(G), initial_number)
+        initial_infecteds = _choose_nodes_(G, initial_number, rng)
     elif G.has_node(initial_infecteds):
         initial_infecteds=[initial_infecteds]
         
@@ -3513,7 +3521,7 @@ def Gillespie_SIS(G, tau, gamma, initial_infecteds=None, rho = None, tmin = 0,
             initial_number = 1
         else:
             initial_number = int(round(G.order()*rho))
-        initial_infecteds=rng.choice(list(G), initial_number, replace = False).tolist()#random.sample(list(G), initial_number)
+        initial_infecteds = _choose_nodes_(G, initial_number, rng)
     elif G.has_node(initial_infecteds):
         initial_infecteds=[initial_infecteds]
         
