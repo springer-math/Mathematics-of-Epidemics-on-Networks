@@ -1089,7 +1089,7 @@ def percolation_based_discrete_SIR(G, p,
         rng = np.random.default_rng()
 
     H = percolate_network(G, p, rng=rng)
-    return discrete_SIR(H, test_transmission=H.has_edge, 
+    return discrete_SIR(H, test_transmission=H.has_edge, args=(),
                                 initial_infecteds=initial_infecteds, 
                                 initial_recovereds = initial_recovereds,
                                 rho = rho, tmin = tmin, tmax = tmax, 
@@ -2905,7 +2905,8 @@ def fast_nonMarkov_SIS(G, trans_time_fxn=None, rec_time_fxn=None,
                         trans_and_rec_time_fxn = None, trans_time_args=(),
                         rec_time_args = (), trans_and_rec_time_args=(),
                         initial_infecteds = None, rho = None, tmin=0, tmax = 100,
-                        return_full_data = False, sim_kwargs = None):
+                        *,
+                        rng = None, return_full_data = False, sim_kwargs = None):
                         
     r'''Similar to fast_nonMarkov_SIR. 
     
@@ -3005,6 +3006,10 @@ def fast_nonMarkov_SIS(G, trans_time_fxn=None, rec_time_fxn=None,
         
     **tmax** number (default 100)
         stop time
+
+    **rng** random number generator
+        If None, will be set to np.random.default_rng()
+        Only used to choose the initial infections.
 
     **return_full_data** boolean (default False)
         Tells whether a Simulation_Investigation object should be returned.  
